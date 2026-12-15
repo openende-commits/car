@@ -2,47 +2,93 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>아이오닉 9 차계부</title>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html { height: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', 'Apple SD Gothic Neo', sans-serif;
     margin: 0; padding: 0; background: #f2f2f7; color: #1c1c1e;
-    padding-bottom: 80px;
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    min-height: 100%;
+    overscroll-behavior-y: contain;
+    -webkit-font-smoothing: antialiased;
   }
   header {
     background: linear-gradient(135deg, #e8eef5 0%, #ffffff 100%);
-    padding: 20px 16px 16px; border-bottom: 1px solid #d1d1d6;
+    padding: calc(16px + env(safe-area-inset-top)) 16px 16px;
+    border-bottom: 1px solid #d1d1d6;
     position: sticky; top: 0; z-index: 100;
   }
-  header h1 { margin: 0; font-size: 20px; font-weight: 700; }
-  header .sub { font-size: 12px; color: #636366; margin-top: 4px; }
+  .header-brand { display: flex; align-items: center; gap: 12px; }
+  .car-badge {
+    position: relative; width: 48px; height: 48px; flex-shrink: 0;
+    border-radius: 15px;
+    background: linear-gradient(135deg, #1c3faa 0%, #007aff 55%, #00c6ff 100%);
+    box-shadow: 0 4px 14px rgba(0,122,255,0.38), inset 0 1px 1px rgba(255,255,255,0.45);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .car-badge svg.car-icon { width: 30px; height: auto; display: block; }
+  .charge-badge {
+    position: absolute; bottom: -4px; right: -4px;
+    width: 19px; height: 19px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffc54d, #ff8a00);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+    border: 2px solid #fff;
+  }
+  .charge-badge svg { width: 10px; height: 10px; }
+  .header-text h1 {
+    margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.4px;
+    background: linear-gradient(135deg, #0a1f44 0%, #0051d5 70%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .header-text h1 .model-sub {
+    font-weight: 600; font-size: 15px;
+    background: none; -webkit-text-fill-color: initial; color: #48484a;
+  }
+  .trim-tags { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .trim-tag {
+    font-size: 10px; padding: 3px 9px; background: #eef2f7; color: #48484a;
+    border-radius: 8px; font-weight: 600; border: 1px solid #e1e6ec;
+    letter-spacing: -0.1px;
+  }
   .tabs {
     display: flex; gap: 4px; margin-top: 12px; overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    padding-bottom: 2px;
   }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
-    flex: 0 0 auto; padding: 8px 14px; border-radius: 16px;
+    flex: 0 0 auto; padding: 9px 14px; border-radius: 16px;
     background: #fff; border: 1px solid #d1d1d6; font-size: 13px;
-    cursor: pointer; white-space: nowrap;
+    cursor: pointer; white-space: nowrap; min-height: 36px;
+    display: flex; align-items: center;
   }
   .tab.active { background: #007aff; color: #fff; border-color: #007aff; }
   .section { padding: 16px; display: none; }
   .section.active { display: block; }
   .card {
-    background: #fff; border-radius: 12px; padding: 14px;
-    margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    background: #fff; border-radius: 14px; padding: 16px;
+    margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
   }
   .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .card.sub-card {
+    background: #f8f9fb; box-shadow: none; border: 1px solid #e5e5ea;
+    padding: 14px; margin-bottom: 14px;
+  }
+  .card.sub-card h2 { font-size: 13px; color: #48484a; }
   .summary {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
     margin-bottom: 14px;
   }
   .stat {
-    background: #fff; border-radius: 12px; padding: 12px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    background: #fff; border-radius: 14px; padding: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
   }
   .stat .label { font-size: 11px; color: #8e8e93; }
   .stat .value { font-size: 18px; font-weight: 700; margin-top: 4px; }
@@ -57,42 +103,44 @@
   .stat.accent { background: #fff4e6; }
   .stat.accent .value { color: #ff6b00; }
   .form-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
   }
   .form-row.full { grid-template-columns: 1fr; }
-  .field label { display: block; font-size: 11px; color: #636366; margin-bottom: 4px; }
+  .field label { display: block; font-size: 12px; color: #636366; margin-bottom: 5px; font-weight: 500; }
   .field input, .field select, .field textarea {
-    width: 100%; padding: 10px; border: 1px solid #d1d1d6;
-    border-radius: 8px; font-size: 14px; background: #fff;
-    font-family: inherit;
+    width: 100%; padding: 12px; border: 1px solid #d1d1d6;
+    border-radius: 10px; font-size: 16px; background: #fff;
+    font-family: inherit; min-height: 44px;
   }
   .field input:focus, .field select:focus { outline: none; border-color: #007aff; }
   .field input.ocr-filled { background: #e8f5e9; border-color: #34c759; }
   .btn {
-    width: 100%; padding: 12px; background: #007aff; color: #fff;
-    border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
-    cursor: pointer; margin-top: 6px;
+    width: 100%; padding: 13px; background: #007aff; color: #fff;
+    border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
+    cursor: pointer; margin-top: 8px; min-height: 48px;
   }
+  .btn:active { opacity: 0.75; }
   .btn.secondary { background: #e5e5ea; color: #1c1c1e; }
   .btn.danger { background: #ff3b30; }
   .btn.success { background: #34c759; }
-  .btn.large { padding: 16px; font-size: 16px; }
+  .btn.large { padding: 16px; font-size: 17px; min-height: 52px; }
+  .btn.small { padding: 10px; font-size: 13px; min-height: 40px; }
   .btn:disabled { opacity: 0.5; }
   .btn-group { display: flex; gap: 8px; }
   .btn-group .btn { flex: 1; }
   .record {
-    background: #fff; border-radius: 10px; padding: 12px;
-    margin-bottom: 8px; border-left: 3px solid #007aff;
+    background: #fff; border-radius: 12px; padding: 14px;
+    margin-bottom: 10px; border-left: 3px solid #007aff;
   }
   .record.repair { border-left-color: #ff9500; }
   .record-head {
     display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 6px;
+    margin-bottom: 6px; gap: 8px;
   }
   .record-date { font-size: 12px; color: #636366; }
   .record-type {
-    font-size: 11px; padding: 2px 8px; border-radius: 10px;
-    background: #e5f0ff; color: #007aff;
+    font-size: 11px; padding: 3px 9px; border-radius: 10px;
+    background: #e5f0ff; color: #007aff; white-space: nowrap;
   }
   .record.repair .record-type { background: #fff4e6; color: #ff9500; }
   .record-main { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
@@ -102,82 +150,152 @@
   }
   .record-sub .gap-pos { color: #34c759; font-weight: 600; }
   .record-sub .gap-neg { color: #ff3b30; font-weight: 600; }
+  .record-actions { display: flex; gap: 16px; margin-top: 8px; }
   .del-btn {
     background: none; border: none; color: #ff3b30;
-    font-size: 12px; cursor: pointer; padding: 4px 0;
+    font-size: 13px; cursor: pointer; padding: 6px 0; min-height: 30px;
+  }
+  .edit-btn {
+    background: none; border: none; color: #007aff;
+    font-size: 13px; cursor: pointer; padding: 6px 0; min-height: 30px;
   }
   .filter-row {
     display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px;
     margin-bottom: 12px; align-items: end;
   }
-  .filter-row .btn { padding: 10px; margin-top: 0; font-size: 13px; }
+  .filter-row .btn { padding: 12px; margin-top: 0; font-size: 13px; min-height: 44px; }
   .empty {
     text-align: center; padding: 30px 16px; color: #8e8e93; font-size: 13px;
   }
   table { width: 100%; font-size: 12px; border-collapse: collapse; }
-  th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #f2f2f7; }
+  th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid #f2f2f7; }
   th:first-child, td:first-child { text-align: left; }
   th { background: #f2f2f7; font-weight: 600; font-size: 11px; }
   .ocr-status {
-    padding: 12px; border-radius: 10px; margin-top: 10px;
-    text-align: center; font-size: 13px;
+    padding: 13px; border-radius: 12px; margin-top: 10px;
+    text-align: center; font-size: 13px; line-height:1.5;
   }
   .ocr-status.loading { background: #fff4e6; color: #ff6b00; }
   .ocr-status.success { background: #e8f5e9; color: #34c759; }
   .ocr-status.error { background: #ffe8e6; color: #ff3b30; }
   .pending-banner {
     background: linear-gradient(135deg, #ff9500 0%, #ff6b00 100%);
-    color: #fff; padding: 14px; border-radius: 12px; margin-bottom: 14px;
+    color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px;
   }
   .pending-banner h3 { margin: 0 0 6px; font-size: 14px; }
   .pending-banner .info { font-size: 12px; opacity: 0.95; line-height: 1.6; }
-  .pending-banner .actions { display: flex; gap: 8px; margin-top: 10px; }
+  .pending-banner .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .pending-banner button {
-    flex: 1; padding: 10px; border: none; border-radius: 8px;
-    font-size: 13px; font-weight: 600; cursor: pointer;
+    flex: 1; padding: 11px; border: none; border-radius: 10px;
+    font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px;
+    min-width: 90px;
   }
   .pending-banner .complete-btn { background: #fff; color: #ff6b00; }
+  .pending-banner .edit-btn-p { background: rgba(255,255,255,0.3); color: #fff; }
   .pending-banner .cancel-btn { background: rgba(255,255,255,0.25); color: #fff; }
   .step-indicator {
     display: flex; gap: 6px; margin-bottom: 12px;
   }
   .step {
-    flex: 1; padding: 8px; text-align: center; font-size: 11px;
-    background: #e5e5ea; color: #8e8e93; border-radius: 6px; font-weight: 600;
+    flex: 1; padding: 9px; text-align: center; font-size: 11px;
+    background: #e5e5ea; color: #8e8e93; border-radius: 8px; font-weight: 600;
   }
   .step.active { background: #007aff; color: #fff; }
   .step.done { background: #34c759; color: #fff; }
   .hidden { display: none !important; }
   .camera-btn {
-    display: block; width: 100%; padding: 30px; text-align: center;
-    background: #f2f2f7; border: 2px dashed #c7c7cc; border-radius: 12px;
+    display: block; width: 100%; padding: 34px 16px; text-align: center;
+    background: #f2f2f7; border: 2px dashed #c7c7cc; border-radius: 14px;
     cursor: pointer; margin-bottom: 10px;
   }
-  .camera-btn .icon { font-size: 40px; display: block; }
-  .camera-btn .txt { font-size: 14px; color: #636366; margin-top: 6px; }
+  .camera-btn .icon { font-size: 42px; display: block; }
+  .camera-btn .txt { font-size: 14px; color: #636366; margin-top: 8px; }
   .preview-img {
-    max-width: 100%; border-radius: 10px; margin-top: 10px;
+    max-width: 100%; border-radius: 12px; margin-top: 10px;
     display: block;
   }
   .calc-box {
     background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%);
-    padding: 12px; border-radius: 10px; margin-top: 10px;
+    padding: 14px; border-radius: 12px; margin-top: 10px;
   }
   .calc-row {
-    display: flex; justify-content: space-between; padding: 4px 0;
+    display: flex; justify-content: space-between; padding: 5px 0;
     font-size: 13px;
   }
   .calc-row .v { font-weight: 700; color: #007aff; }
   .ocr-hint {
     font-size: 11px; color: #34c759; margin-top: 4px;
   }
+  /* ===== 수정 모달 ===== */
+  .modal-overlay {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.5); z-index: 999;
+    display:flex; align-items:center; justify-content:center;
+    padding: 16px;
+    padding-top: calc(16px + env(safe-area-inset-top));
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+  .modal-overlay.hidden { display:none !important; }
+  .modal-box {
+    background:#fff; border-radius:18px; padding:20px;
+    width:100%; max-width:420px; max-height:82vh; overflow-y:auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-box h2 { margin-top:0; font-size:16px; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>🚙 아이오닉 9 차계부</h1>
-  <div class="sub">2WD · 19인치 · 프레스티지 · 화이트</div>
+  <div class="header-brand">
+    <div class="car-badge">
+      <svg class="car-icon" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 28
+                 C4 24 6 21 10 20
+                 L16 19
+                 C19 12 26 7 34 7
+                 L42 7
+                 C48 7 53 10 56 15
+                 L59 20
+                 C61 20 62 22 62 25
+                 L62 28
+                 C62 31 60 33 57 33
+                 L55 33
+                 C55 29 51.5 26 47.5 26
+                 C43.5 26 40 29 40 33
+                 L24 33
+                 C24 29 20.5 26 16.5 26
+                 C12.5 26 9 29 9 33
+                 L7 33
+                 C5 33 4 31 4 28 Z"
+              fill="#ffffff"/>
+        <path d="M18 19
+                 C21 13 27 9.5 34 9.5
+                 L41 9.5
+                 C46 9.5 50 12 52.5 16
+                 L54.5 19 Z"
+              fill="#0a1f44" fill-opacity="0.32"/>
+        <line x1="34" y1="9.5" x2="34" y2="19" stroke="#0a1f44" stroke-opacity="0.32" stroke-width="1"/>
+        <circle cx="16.5" cy="33" r="6.3" fill="#0a1f44" fill-opacity="0.9"/>
+        <circle cx="16.5" cy="33" r="2.6" fill="#ffffff" fill-opacity="0.65"/>
+        <circle cx="47.5" cy="33" r="6.3" fill="#0a1f44" fill-opacity="0.9"/>
+        <circle cx="47.5" cy="33" r="2.6" fill="#ffffff" fill-opacity="0.65"/>
+        <ellipse cx="59" cy="22" rx="1.8" ry="2.2" fill="#ffe9a8"/>
+      </svg>
+      <div class="charge-badge">
+        <svg viewBox="0 0 24 24" fill="#fff"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+      </div>
+    </div>
+    <div class="header-text">
+      <h1>아이오닉 9 <span class="model-sub">차계부</span></h1>
+      <div class="trim-tags">
+        <span class="trim-tag">2WD</span>
+        <span class="trim-tag">19인치</span>
+        <span class="trim-tag">프레스티지</span>
+        <span class="trim-tag">화이트</span>
+      </div>
+    </div>
+  </div>
   <div class="tabs">
     <button class="tab active" data-tab="dashboard">대시보드</button>
     <button class="tab" data-tab="charge">⚡ 충전</button>
@@ -248,7 +366,7 @@
 
     <div id="ocr-result" class="hidden">
       <h2 style="margin-top:14px;">🔍 인식 결과 (수정 가능)</h2>
-      <p style="font-size:11px;color:#8e8e93;margin:0 0 10px;">초록색은 자동 인식된 값. 다르면 직접 수정하세요.</p>
+      <p style="font-size:11px;color:#8e8e93;margin:0 0 10px;">초록색은 자동 인식된 값입니다. 인식이 안 됐거나 틀렸다면 비어있거나 틀린 칸을 직접 입력/수정하세요.</p>
       <div class="form-row">
         <div class="field">
           <label>날짜</label>
@@ -270,8 +388,10 @@
         </div>
       </div>
       <button class="btn large" onclick="startCharging()">⚡ 충전 시작 → 대기 상태로 저장</button>
-      <button class="btn secondary" onclick="skipToManual()">사진 없이 직접 입력</button>
+      <button class="btn secondary" onclick="retakePhoto()">🔄 사진 다시 찍기</button>
     </div>
+
+    <button class="btn secondary" onclick="skipToManual()" id="manual-btn" style="margin-top:4px;">✍️ 사진 없이 직접 입력</button>
   </div>
 
   <!-- STEP 2: 대기 중 -->
@@ -280,14 +400,32 @@
     <div class="pending-banner" style="background:linear-gradient(135deg,#007aff 0%,#0051d5 100%);">
       <h3>충전이 완료되면 아래 버튼을 눌러주세요</h3>
       <div class="info" id="pending-info"></div>
+      <div class="actions">
+        <button class="complete-btn" onclick="goToComplete()">✅ 충전 완료</button>
+        <button class="edit-btn-p" onclick="openPendingEdit()">✏️ 정보 수정</button>
+        <button class="cancel-btn" onclick="cancelPending()">취소</button>
+      </div>
     </div>
-    <button class="btn success large" onclick="goToComplete()">✅ 충전 완료 → 정보 입력</button>
-    <button class="btn danger" onclick="cancelPending()">충전 취소</button>
+    <p style="font-size:12px;color:#8e8e93;text-align:center;">사진 인식이 잘못됐다면 "✏️ 정보 수정"을 눌러 바로잡을 수 있습니다.</p>
   </div>
 
   <!-- STEP 3: 충전 완료 입력 -->
   <div class="card hidden" id="charge-step-3">
     <h2>💾 충전 완료 정보 입력</h2>
+
+    <div class="card sub-card">
+      <h2>📋 측정 정보 확인/수정</h2>
+      <p style="font-size:11px;color:#8e8e93;margin:0 0 10px;">사진 인식이 틀렸거나 비어있다면 여기서 직접 수정하세요.</p>
+      <div class="form-row">
+        <div class="field"><label>날짜</label><input type="date" id="fc-date"></div>
+        <div class="field"><label>누적 주행 (km)</label><input type="number" id="fc-odo" step="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="field"><label>구간거리 (km)</label><input type="number" id="fc-trip" step="0.1"></div>
+        <div class="field"><label>계기판연비 (km/kWh)</label><input type="number" id="fc-dash" step="0.01"></div>
+      </div>
+    </div>
+
     <div class="form-row">
       <div class="field">
         <label>장소·업체</label>
@@ -383,7 +521,7 @@
 <section class="section" id="stats">
   <div class="card">
     <h2>📅 월별 통계</h2>
-    <div style="overflow-x:auto;">
+    <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
       <table id="monthly-table">
         <thead><tr><th>월</th><th>거리</th><th>kWh</th><th>요금</th><th>실연비</th><th>오차%</th></tr></thead>
         <tbody></tbody>
@@ -392,7 +530,7 @@
   </div>
   <div class="card">
     <h2>📆 연간 통계</h2>
-    <div style="overflow-x:auto;">
+    <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
       <table id="yearly-table">
         <thead><tr><th>연도</th><th>거리</th><th>kWh</th><th>충전요금</th><th>정비비</th><th>실연비</th></tr></thead>
         <tbody></tbody>
@@ -427,11 +565,25 @@
   </div>
 </section>
 
+<!-- ===== 수정 모달 ===== -->
+<div class="modal-overlay hidden" id="edit-modal">
+  <div class="modal-box">
+    <h2 id="edit-modal-title">기록 수정</h2>
+    <div id="edit-modal-body"></div>
+    <div class="btn-group" style="margin-top:12px;">
+      <button class="btn secondary" onclick="closeEditModal()">취소</button>
+      <button class="btn" onclick="saveEdit()">저장</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let charges = JSON.parse(localStorage.getItem('ioniq9_charges') || '[]');
 let repairs = JSON.parse(localStorage.getItem('ioniq9_repairs') || '[]');
 let pending = JSON.parse(localStorage.getItem('ioniq9_pending') || 'null');
 let currentFilter = 'all';
+let editingId = null;
+let editingType = null;
 
 document.getElementById('p-date').valueAsDate = new Date();
 document.getElementById('r-date').valueAsDate = new Date();
@@ -486,13 +638,22 @@ async function processImage(event) {
     
     console.log('OCR 원본:', text);
     const extracted = parseOCR(text);
+    const foundAny = extracted.odo || extracted.trip || extracted.dash;
     
-    status.className = 'ocr-status success';
-    status.innerHTML = `✅ 인식 완료! 결과를 확인/수정 후 "충전 시작" 버튼을 눌러주세요.`;
+    if (foundAny) {
+      status.className = 'ocr-status success';
+      status.innerHTML = `✅ 일부 정보가 인식되었습니다. 아래에서 확인하고, 틀린 값은 직접 수정 후 저장하세요.`;
+    } else {
+      status.className = 'ocr-status error';
+      status.innerHTML = `⚠️ 사진에서 숫자를 인식하지 못했습니다. 아래 항목을 직접 입력해주세요.`;
+    }
     
-    // 결과 표시
     document.getElementById('ocr-result').classList.remove('hidden');
     document.getElementById('p-date').valueAsDate = new Date();
+    
+    ['p-odo','p-trip','p-dash'].forEach(id=>{
+      document.getElementById(id).classList.remove('ocr-filled');
+    });
     
     if (extracted.odo) {
       const el = document.getElementById('p-odo');
@@ -510,12 +671,11 @@ async function processImage(event) {
       el.classList.add('ocr-filled');
     }
     
-    // 이미지 즉시 폐기 (메모리 절약)
     URL.revokeObjectURL(preview.src);
     
   } catch(err) {
     status.className = 'ocr-status error';
-    status.innerHTML = '❌ 인식 실패. 직접 입력해주세요.<br>' + err.message;
+    status.innerHTML = '❌ 사진 인식 중 오류가 발생했습니다. 아래 항목을 직접 입력해주세요.<br><span style="font-size:11px;opacity:0.8;">(' + err.message + ')</span>';
     document.getElementById('ocr-result').classList.remove('hidden');
     document.getElementById('p-date').valueAsDate = new Date();
   }
@@ -524,24 +684,18 @@ async function processImage(event) {
 function parseOCR(text) {
   const result = {odo:null, trip:null, dash:null};
   
-  // 정리된 텍스트
   const cleaned = text.replace(/[,，]/g, '').replace(/\s+/g, ' ');
-  const lines = text.split('\n').map(l => l.trim()).filter(l => l);
   const allNumbers = cleaned.match(/\d+\.?\d*/g) || [];
   
   console.log('정제:', cleaned);
   console.log('숫자들:', allNumbers);
   
-  // 1. 누적 주행 (km 앞에 있는 가장 큰 4~6자리 정수)
-  // 예: "11949 km" 또는 "11,949km"
   const odoMatch = cleaned.match(/(\d{4,6})\s*k?m?(?!\/)/gi);
   if (odoMatch) {
     const nums = odoMatch.map(m => parseInt(m.match(/\d+/)[0])).filter(n => n >= 100 && n < 999999);
     if (nums.length) result.odo = Math.max(...nums);
   }
   
-  // 2. 구간 거리 (소수점 1자리 형식, 보통 0~999)
-  // 예: "239.8" 또는 "239.8 km"
   const tripMatches = cleaned.match(/(\d{1,3}\.\d)\s*k?m?(?!\/)/gi) || [];
   for (const m of tripMatches) {
     const v = parseFloat(m);
@@ -551,20 +705,17 @@ function parseOCR(text) {
     }
   }
   
-  // 3. 계기판 연비 (km/kWh 또는 소수점 1자리의 작은 수)
-  // 예: "5.2 km/kWh" 또는 "5.2"
   const effMatch = cleaned.match(/(\d+\.\d+)\s*k?m?\s*\/?\s*k?w?h?/gi);
   if (effMatch) {
     for (const m of effMatch) {
       const v = parseFloat(m);
-      if (v >= 1 && v <= 15) {  // 전기차 연비 범위
+      if (v >= 1 && v <= 15) {
         result.dash = v;
         break;
       }
     }
   }
   
-  // 보조: km/kWh 패턴
   if (!result.dash) {
     const kwhIdx = cleaned.toLowerCase().indexOf('kwh');
     if (kwhIdx > 0) {
@@ -583,8 +734,21 @@ function parseOCR(text) {
 }
 
 function skipToManual() {
+  document.getElementById('ocr-status').classList.add('hidden');
   document.getElementById('ocr-result').classList.remove('hidden');
   document.getElementById('p-date').valueAsDate = new Date();
+}
+
+function retakePhoto() {
+  document.getElementById('preview').classList.add('hidden');
+  document.getElementById('ocr-status').classList.add('hidden');
+  document.getElementById('ocr-result').classList.add('hidden');
+  ['p-odo','p-trip','p-dash'].forEach(id=>{
+    const el = document.getElementById(id);
+    el.value = ''; el.classList.remove('ocr-filled');
+  });
+  document.getElementById('ocr-input').value = '';
+  document.getElementById('ocr-input').click();
 }
 
 // ============== 충전 흐름 ==============
@@ -614,6 +778,7 @@ function updateChargeFlow() {
     i1.classList.add('done');
     i2.classList.add('done');
     i3.classList.add('active');
+    prefillFinishFields();
     attachCalcListener();
   }
 }
@@ -621,9 +786,9 @@ function updateChargeFlow() {
 function renderPendingInfo() {
   document.getElementById('pending-info').innerHTML = `
     📅 ${pending.date}<br>
-    🛣 누적: ${fmt(pending.odo)} km<br>
-    📏 구간: ${pending.trip ? fmt(pending.trip,1)+' km' : '-'}<br>
-    ⚡ 계기판 연비: ${pending.dash ? fmt(pending.dash,2)+' km/kWh' : '-'}
+    🛣 누적: ${pending.odo!=null ? fmt(pending.odo)+' km' : '<span style="color:#ffe;">미입력</span>'}<br>
+    📏 구간: ${pending.trip ? fmt(pending.trip,1)+' km' : '<span>미입력</span>'}<br>
+    ⚡ 계기판 연비: ${pending.dash ? fmt(pending.dash,2)+' km/kWh' : '<span>미입력</span>'}
   `;
 }
 
@@ -668,7 +833,7 @@ function cancelPending() {
 }
 
 function resetInputFields() {
-  ['p-odo','p-trip','p-dash','c-place','c-kwh','c-cost','c-memo'].forEach(id => {
+  ['p-odo','p-trip','p-dash','c-place','c-kwh','c-cost','c-memo','fc-odo','fc-trip','fc-dash'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.value = ''; el.classList.remove('ocr-filled'); }
   });
@@ -686,10 +851,38 @@ function resetFlow() {
   }
 }
 
+// ---- 대기 중(Step2) 정보 수정 ----
+function openPendingEdit() {
+  if (!pending) return;
+  editingType = 'pending';
+  editingId = null;
+  document.getElementById('edit-modal-title').textContent = '📷 측정 정보 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <p style="font-size:12px;color:#8e8e93;margin-top:0;">사진 인식이 틀렸거나 비어있을 때 직접 바로잡으세요.</p>
+    <div class="form-row">
+      <div class="field"><label>날짜</label><input type="date" id="em-date" value="${pending.date||''}"></div>
+      <div class="field"><label>누적 주행(km)</label><input type="number" id="em-odo" value="${pending.odo ?? ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>구간거리(km)</label><input type="number" step="0.1" id="em-trip" value="${pending.trip ?? ''}"></div>
+      <div class="field"><label>계기판연비(km/kWh)</label><input type="number" step="0.01" id="em-dash" value="${pending.dash ?? ''}"></div>
+    </div>
+  `;
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+// ---- Step3: 측정 정보 필드 채우기 ----
+function prefillFinishFields() {
+  document.getElementById('fc-date').value = pending.date || '';
+  document.getElementById('fc-odo').value = pending.odo ?? '';
+  document.getElementById('fc-trip').value = pending.trip ?? '';
+  document.getElementById('fc-dash').value = pending.dash ?? '';
+}
+
 function attachCalcListener() {
-  const kwh = document.getElementById('c-kwh');
-  const cost = document.getElementById('c-cost');
-  [kwh, cost].forEach(el => {
+  const ids = ['c-kwh','c-cost','fc-trip','fc-dash'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
     el.oninput = updateCalcPreview;
   });
   updateCalcPreview();
@@ -698,8 +891,8 @@ function attachCalcListener() {
 function updateCalcPreview() {
   const kwh = parseFloat(document.getElementById('c-kwh').value);
   const cost = parseFloat(document.getElementById('c-cost').value);
-  const trip = pending.trip;
-  const dash = pending.dash;
+  const trip = parseFloat(document.getElementById('fc-trip').value) || null;
+  const dash = parseFloat(document.getElementById('fc-dash').value) || null;
   
   const real = (trip && kwh) ? trip/kwh : null;
   const unit = (cost && kwh) ? cost/kwh : null;
@@ -721,15 +914,18 @@ function finishCharge() {
   const cost = parseFloat(document.getElementById('c-cost').value);
   if (!kwh || !cost) { alert('충전량과 요금은 필수입니다.'); return; }
   
-  const trip = pending.trip;
-  const dash = pending.dash;
+  const date = document.getElementById('fc-date').value || pending.date;
+  const odo = parseFloat(document.getElementById('fc-odo').value) || pending.odo;
+  const trip = parseFloat(document.getElementById('fc-trip').value) || null;
+  const dash = parseFloat(document.getElementById('fc-dash').value) || null;
+  
   const real = trip && kwh ? trip/kwh : null;
   const gap = (real && dash) ? ((real-dash)/dash*100) : null;
   
   charges.push({
     id: Date.now(),
-    date: pending.date,
-    odo: pending.odo,
+    date: date,
+    odo: odo,
     trip: trip,
     kwh: kwh,
     cost: cost,
@@ -773,19 +969,136 @@ function addRepair() {
 function delCharge(id) { if(confirm('삭제?')) { charges = charges.filter(c=>c.id!==id); save(); renderList(); renderDashboard(); } }
 function delRepair(id) { if(confirm('삭제?')) { repairs = repairs.filter(c=>c.id!==id); save(); renderList(); renderDashboard(); } }
 
+// ============== 기록 수정 (저장된 레코드) ==============
+function editCharge(id) {
+  const c = charges.find(x => x.id === id);
+  if (!c) return;
+  editingId = id;
+  editingType = 'charge';
+  document.getElementById('edit-modal-title').textContent = '⚡ 충전 기록 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="field"><label>날짜</label><input type="date" id="em-date" value="${c.date}"></div>
+      <div class="field"><label>누적 주행(km)</label><input type="number" id="em-odo" value="${c.odo ?? ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>구간거리(km)</label><input type="number" step="0.1" id="em-trip" value="${c.trip ?? ''}"></div>
+      <div class="field"><label>계기판연비(km/kWh)</label><input type="number" step="0.01" id="em-dash" value="${c.dash ?? ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>장소</label><input type="text" id="em-place" value="${c.place ?? ''}"></div>
+      <div class="field"><label>충전 타입</label>
+        <select id="em-type">
+          <option ${c.type==='급속'?'selected':''}>급속</option>
+          <option ${c.type==='초급속'?'selected':''}>초급속</option>
+          <option ${c.type==='완속'?'selected':''}>완속</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>충전량(kWh)</label><input type="number" step="0.01" id="em-kwh" value="${c.kwh ?? ''}"></div>
+      <div class="field"><label>충전요금(원)</label><input type="number" id="em-cost" value="${c.cost ?? ''}"></div>
+    </div>
+    <div class="form-row full">
+      <div class="field"><label>메모</label><input type="text" id="em-memo" value="${c.memo ?? ''}"></div>
+    </div>
+  `;
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+function editRepair(id) {
+  const r = repairs.find(x => x.id === id);
+  if (!r) return;
+  editingId = id;
+  editingType = 'repair';
+  const types = ['정비','수리','소모품','리콜','SW업데이트','보험·세금','기타'];
+  document.getElementById('edit-modal-title').textContent = '🔧 정비 기록 수정';
+  document.getElementById('edit-modal-body').innerHTML = `
+    <div class="form-row">
+      <div class="field"><label>날짜</label><input type="date" id="em-date" value="${r.date}"></div>
+      <div class="field"><label>구분</label>
+        <select id="em-rtype">
+          ${types.map(t=>`<option ${r.type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>장소</label><input type="text" id="em-place" value="${r.place ?? ''}"></div>
+      <div class="field"><label>누적주행(km)</label><input type="number" id="em-odo" value="${r.odo ?? ''}"></div>
+    </div>
+    <div class="form-row full">
+      <div class="field"><label>내용</label><input type="text" id="em-content" value="${r.content ?? ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>비용(원)</label><input type="number" id="em-cost" value="${r.cost ?? ''}"></div>
+      <div class="field"><label>다음 점검</label><input type="date" id="em-next" value="${r.next ?? ''}"></div>
+    </div>
+    <div class="form-row full">
+      <div class="field"><label>메모</label><input type="text" id="em-memo" value="${r.memo ?? ''}"></div>
+    </div>
+  `;
+  document.getElementById('edit-modal').classList.remove('hidden');
+}
+
+function closeEditModal() {
+  document.getElementById('edit-modal').classList.add('hidden');
+  editingId = null; editingType = null;
+}
+
+function saveEdit() {
+  if (editingType === 'charge') {
+    const c = charges.find(x => x.id === editingId);
+    if (!c) return;
+    c.date = document.getElementById('em-date').value;
+    c.odo = parseFloat(document.getElementById('em-odo').value) || c.odo;
+    c.trip = parseFloat(document.getElementById('em-trip').value) || null;
+    c.dash = parseFloat(document.getElementById('em-dash').value) || null;
+    c.place = document.getElementById('em-place').value;
+    c.type = document.getElementById('em-type').value;
+    c.kwh = parseFloat(document.getElementById('em-kwh').value) || c.kwh;
+    c.cost = parseFloat(document.getElementById('em-cost').value) || c.cost;
+    c.memo = document.getElementById('em-memo').value;
+    c.unit = c.kwh ? c.cost / c.kwh : null;
+    c.real = (c.trip && c.kwh) ? c.trip / c.kwh : null;
+    c.gap = (c.real && c.dash) ? ((c.real - c.dash)/c.dash*100) : null;
+  } else if (editingType === 'repair') {
+    const r = repairs.find(x => x.id === editingId);
+    if (!r) return;
+    r.date = document.getElementById('em-date').value;
+    r.type = document.getElementById('em-rtype').value;
+    r.place = document.getElementById('em-place').value;
+    r.odo = parseFloat(document.getElementById('em-odo').value) || null;
+    r.content = document.getElementById('em-content').value;
+    r.cost = parseFloat(document.getElementById('em-cost').value) || 0;
+    r.next = document.getElementById('em-next').value;
+    r.memo = document.getElementById('em-memo').value;
+  } else if (editingType === 'pending') {
+    pending.date = document.getElementById('em-date').value;
+    pending.odo = parseFloat(document.getElementById('em-odo').value) || pending.odo;
+    pending.trip = parseFloat(document.getElementById('em-trip').value) || null;
+    pending.dash = parseFloat(document.getElementById('em-dash').value) || null;
+  }
+  save();
+  closeEditModal();
+  renderDashboard();
+  renderList();
+  renderStats();
+  if (pending) updateChargeFlow();
+}
+
 // ============== 대시보드 ==============
 function renderDashboard() {
-  // 대기 중 배너
   const pc = document.getElementById('pending-container');
   if (pending && pending.stage === 'waiting') {
     pc.innerHTML = `
       <div class="pending-banner">
         <h3>⏳ 충전 대기 중입니다</h3>
         <div class="info">
-          📅 ${pending.date} · 🛣 ${fmt(pending.odo)}km · 📏 ${pending.trip?fmt(pending.trip,1)+'km':'-'} · ⚡ ${pending.dash?fmt(pending.dash,2):'-'}
+          📅 ${pending.date} · 🛣 ${pending.odo!=null?fmt(pending.odo)+'km':'-'} · 📏 ${pending.trip?fmt(pending.trip,1)+'km':'-'} · ⚡ ${pending.dash?fmt(pending.dash,2):'-'}
         </div>
         <div class="actions">
-          <button class="complete-btn" onclick="jumpToCharge()">✅ 충전 완료 입력</button>
+          <button class="complete-btn" onclick="jumpToCharge()">✅ 완료 입력</button>
+          <button class="edit-btn-p" onclick="jumpToPendingEdit()">✏️ 정보 수정</button>
           <button class="cancel-btn" onclick="cancelPending()">취소</button>
         </div>
       </div>`;
@@ -823,6 +1136,15 @@ function jumpToCharge() {
   goToComplete();
 }
 
+function jumpToPendingEdit() {
+  document.querySelectorAll('header .tab').forEach(x => x.classList.remove('active'));
+  document.querySelector('header .tab[data-tab="charge"]').classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('charge').classList.add('active');
+  updateChargeFlow();
+  openPendingEdit();
+}
+
 function renderCharge(c) {
   const gapCls = c.gap===null ? '' : (c.gap>=0 ? 'gap-pos' : 'gap-neg');
   const gapTxt = c.gap===null ? '' : `<span class="${gapCls}">오차 ${c.gap>0?'+':''}${fmt(c.gap,1)}%</span>`;
@@ -839,7 +1161,10 @@ function renderCharge(c) {
       ${gapTxt}
     </div>
     ${c.memo?`<div class="record-sub" style="margin-top:4px;">📝 ${c.memo}</div>`:''}
-    <button class="del-btn" onclick="delCharge(${c.id})">삭제</button>
+    <div class="record-actions">
+      <button class="edit-btn" onclick="editCharge(${c.id})">✏️ 수정</button>
+      <button class="del-btn" onclick="delCharge(${c.id})">🗑 삭제</button>
+    </div>
   </div>`;
 }
 
@@ -856,7 +1181,10 @@ function renderRepair(r) {
       ${r.next?`<span>📅다음 ${r.next}</span>`:''}
     </div>
     ${r.memo?`<div class="record-sub" style="margin-top:4px;">📝 ${r.memo}</div>`:''}
-    <button class="del-btn" onclick="delRepair(${r.id})">삭제</button>
+    <div class="record-actions">
+      <button class="edit-btn" onclick="editRepair(${r.id})">✏️ 수정</button>
+      <button class="del-btn" onclick="delRepair(${r.id})">🗑 삭제</button>
+    </div>
   </div>`;
 }
 
