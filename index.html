@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>아이오닉 9 차계부</title>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   html { height: 100%; }
@@ -82,6 +81,16 @@
     padding: 14px; margin-bottom: 14px;
   }
   .card.sub-card h2 { font-size: 13px; color: #48484a; }
+  .card.notice {
+    background: #fff4e6; border: 1px solid #ffd9a6;
+  }
+  .card.soh-card {
+    background: linear-gradient(135deg, #0a7f5f 0%, #00b386 100%);
+    color: #fff;
+  }
+  .card.soh-card h2 { color: #fff; }
+  .soh-main { font-size: 32px; font-weight: 800; }
+  .soh-sub { font-size: 13px; opacity: 0.9; margin-top: 6px; line-height: 1.6; }
   .summary {
     display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
     margin-bottom: 14px;
@@ -106,14 +115,14 @@
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
   }
   .form-row.full { grid-template-columns: 1fr; }
+  .field { min-width: 0; }
   .field label { display: block; font-size: 12px; color: #636366; margin-bottom: 5px; font-weight: 500; }
   .field input, .field select, .field textarea {
     width: 100%; padding: 12px; border: 1px solid #d1d1d6;
     border-radius: 10px; font-size: 16px; background: #fff;
-    font-family: inherit; min-height: 44px;
+    font-family: inherit; min-height: 44px; box-sizing: border-box; min-width: 0;
   }
   .field input:focus, .field select:focus { outline: none; border-color: #007aff; }
-  .field input.ocr-filled { background: #e8f5e9; border-color: #34c759; }
   .btn {
     width: 100%; padding: 13px; background: #007aff; color: #fff;
     border: none; border-radius: 12px; font-size: 16px; font-weight: 600;
@@ -171,49 +180,6 @@
   th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid #f2f2f7; }
   th:first-child, td:first-child { text-align: left; }
   th { background: #f2f2f7; font-weight: 600; font-size: 11px; }
-  .ocr-status {
-    padding: 13px; border-radius: 12px; margin-top: 10px;
-    text-align: center; font-size: 13px; line-height:1.5;
-  }
-  .ocr-status.loading { background: #fff4e6; color: #ff6b00; }
-  .ocr-status.success { background: #e8f5e9; color: #34c759; }
-  .ocr-status.error { background: #ffe8e6; color: #ff3b30; }
-  .pending-banner {
-    background: linear-gradient(135deg, #ff9500 0%, #ff6b00 100%);
-    color: #fff; padding: 16px; border-radius: 14px; margin-bottom: 14px;
-  }
-  .pending-banner h3 { margin: 0 0 6px; font-size: 14px; }
-  .pending-banner .info { font-size: 12px; opacity: 0.95; line-height: 1.6; }
-  .pending-banner .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .pending-banner button {
-    flex: 1; padding: 11px; border: none; border-radius: 10px;
-    font-size: 13px; font-weight: 600; cursor: pointer; min-height: 44px;
-    min-width: 90px;
-  }
-  .pending-banner .complete-btn { background: #fff; color: #ff6b00; }
-  .pending-banner .edit-btn-p { background: rgba(255,255,255,0.3); color: #fff; }
-  .pending-banner .cancel-btn { background: rgba(255,255,255,0.25); color: #fff; }
-  .step-indicator {
-    display: flex; gap: 6px; margin-bottom: 12px;
-  }
-  .step {
-    flex: 1; padding: 9px; text-align: center; font-size: 11px;
-    background: #e5e5ea; color: #8e8e93; border-radius: 8px; font-weight: 600;
-  }
-  .step.active { background: #007aff; color: #fff; }
-  .step.done { background: #34c759; color: #fff; }
-  .hidden { display: none !important; }
-  .camera-btn {
-    display: block; width: 100%; padding: 34px 16px; text-align: center;
-    background: #f2f2f7; border: 2px dashed #c7c7cc; border-radius: 14px;
-    cursor: pointer; margin-bottom: 10px;
-  }
-  .camera-btn .icon { font-size: 42px; display: block; }
-  .camera-btn .txt { font-size: 14px; color: #636366; margin-top: 8px; }
-  .preview-img {
-    max-width: 100%; border-radius: 12px; margin-top: 10px;
-    display: block;
-  }
   .calc-box {
     background: linear-gradient(135deg, #e3f2fd 0%, #e8f5e9 100%);
     padding: 14px; border-radius: 12px; margin-top: 10px;
@@ -223,10 +189,13 @@
     font-size: 13px;
   }
   .calc-row .v { font-weight: 700; color: #007aff; }
-  .ocr-hint {
-    font-size: 11px; color: #34c759; margin-top: 4px;
+  .soh-card .calc-row .v { color: #fff; }
+  .trip-display {
+    background: #eef2f7; padding: 10px 12px; border-radius: 10px;
+    font-size: 13px; display: flex; justify-content: space-between;
+    margin-bottom: 10px; color: #48484a;
   }
-  /* ===== 수정 모달 ===== */
+  .trip-display .v { font-weight: 700; color: #007aff; }
   .modal-overlay {
     position: fixed; top:0; left:0; right:0; bottom:0;
     background: rgba(0,0,0,0.5); z-index: 999;
@@ -242,15 +211,13 @@
     -webkit-overflow-scrolling: touch;
   }
   .modal-box h2 { margin-top:0; font-size:16px; }
- .field { min-width: 0; }
-.field input, .field select, .field textarea { min-width: 0; box-sizing: border-box; }
-input[type="date"] {
-  font-size: 14px;
-  padding: 10px 6px;
-  -webkit-appearance: none;
-  appearance: none;
-}
-
+  .hidden { display: none !important; }
+  input[type="date"] {
+    font-size: 14px;
+    padding: 10px 6px;
+    -webkit-appearance: none;
+    appearance: none;
+  }
 </style>
 </head>
 <body>
@@ -311,13 +278,13 @@ input[type="date"] {
     <button class="tab" data-tab="repair">🔧 정비</button>
     <button class="tab" data-tab="list">기록</button>
     <button class="tab" data-tab="stats">통계</button>
+    <button class="tab" data-tab="settings">설정</button>
     <button class="tab" data-tab="export">내보내기</button>
   </div>
 </header>
 
 <!-- 대시보드 -->
 <section class="section active" id="dashboard">
-  <div id="pending-container"></div>
   <div class="summary">
     <div class="stat hero">
       <div class="label">평균 실연비</div>
@@ -353,95 +320,46 @@ input[type="date"] {
   </div>
 </section>
 
-<!-- 충전 입력 (3단계) -->
+<!-- 충전 입력 -->
 <section class="section" id="charge">
-  <!-- 단계 표시 -->
-  <div class="step-indicator">
-    <div class="step" id="step-1">1. 📷 사진</div>
-    <div class="step" id="step-2">2. ⏳ 대기</div>
-    <div class="step" id="step-3">3. 💾 저장</div>
+
+  <!-- 최초 설정 안내 배너 (초기 오도미터 미입력시 노출) -->
+  <div class="card notice hidden" id="init-odo-banner">
+    <h2>📍 최초 설정이 필요합니다</h2>
+    <p style="font-size:13px;margin:0 0 10px;">현재 계기판에 표시된 누적 주행거리를 입력해주세요. 이후 충전 기록의 구간거리가 자동으로 계산됩니다.</p>
+    <div class="form-row full">
+      <div class="field"><label>현재 누적 주행거리 (km)</label><input type="number" id="init-odo-input" step="1"></div>
+    </div>
+    <button class="btn" onclick="saveInitialOdo()">저장하고 시작하기</button>
+    <button class="btn secondary" onclick="skipInitialOdo()">나중에 입력 (일단 건너뛰기)</button>
   </div>
 
-  <!-- STEP 1: 사진 촬영 + OCR -->
-  <div class="card" id="charge-step-1">
-    <h2>📷 충전 전 계기판 촬영</h2>
-    <label class="camera-btn">
-      <span class="icon">📸</span>
-      <span class="txt">카메라로 촬영 / 앨범에서 선택</span>
-      <input type="file" accept="image/*" capture="environment" id="ocr-input" style="display:none" onchange="processImage(event)">
-    </label>
-    <div id="ocr-status" class="hidden"></div>
-    <img id="preview" class="preview-img hidden">
+  <div class="card" id="charge-form-card">
+    <h2>⚡ 충전 기록 추가</h2>
 
-    <div id="ocr-result" class="hidden">
-      <h2 style="margin-top:14px;">🔍 인식 결과 (수정 가능)</h2>
-      <p style="font-size:11px;color:#8e8e93;margin:0 0 10px;">초록색은 자동 인식된 값입니다. 인식이 안 됐거나 틀렸다면 비어있거나 틀린 칸을 직접 입력/수정하세요.</p>
-      <div class="form-row">
-        <div class="field">
-          <label>날짜</label>
-          <input type="date" id="p-date">
-        </div>
-        <div class="field">
-          <label>누적 주행 (km) *</label>
-          <input type="number" id="p-odo" step="1">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="field">
-          <label>구간 거리 (km)</label>
-          <input type="number" id="p-trip" step="0.1">
-        </div>
-        <div class="field">
-          <label>계기판 연비 (km/kWh)</label>
-          <input type="number" id="p-dash" step="0.01">
-        </div>
-      </div>
-      <button class="btn large" onclick="startCharging()">⚡ 충전 시작 → 대기 상태로 저장</button>
-      <button class="btn secondary" onclick="retakePhoto()">🔄 사진 다시 찍기</button>
+    <div class="form-row">
+      <div class="field"><label>날짜</label><input type="date" id="c-date"></div>
+      <div class="field"><label>누적 주행거리 (km) *</label><input type="number" id="c-odo" step="1"></div>
     </div>
 
-    <button class="btn secondary" onclick="skipToManual()" id="manual-btn" style="margin-top:4px;">✍️ 사진 없이 직접 입력</button>
-  </div>
-
-  <!-- STEP 2: 대기 중 -->
-  <div class="card hidden" id="charge-step-2">
-    <h2>⏳ 충전 진행 중</h2>
-    <div class="pending-banner" style="background:linear-gradient(135deg,#007aff 0%,#0051d5 100%);">
-      <h3>충전이 완료되면 아래 버튼을 눌러주세요</h3>
-      <div class="info" id="pending-info"></div>
-      <div class="actions">
-        <button class="complete-btn" onclick="goToComplete()">✅ 충전 완료</button>
-        <button class="edit-btn-p" onclick="openPendingEdit()">✏️ 정보 수정</button>
-        <button class="cancel-btn" onclick="cancelPending()">취소</button>
-      </div>
-    </div>
-    <p style="font-size:12px;color:#8e8e93;text-align:center;">사진 인식이 잘못됐다면 "✏️ 정보 수정"을 눌러 바로잡을 수 있습니다.</p>
-  </div>
-
-  <!-- STEP 3: 충전 완료 입력 -->
-  <div class="card hidden" id="charge-step-3">
-    <h2>💾 충전 완료 정보 입력</h2>
-
-    <div class="card sub-card">
-      <h2>📋 측정 정보 확인/수정</h2>
-      <p style="font-size:11px;color:#8e8e93;margin:0 0 10px;">사진 인식이 틀렸거나 비어있다면 여기서 직접 수정하세요.</p>
-      <div class="form-row">
-        <div class="field"><label>날짜</label><input type="date" id="fc-date"></div>
-        <div class="field"><label>누적 주행 (km)</label><input type="number" id="fc-odo" step="1"></div>
-      </div>
-      <div class="form-row">
-        <div class="field"><label>구간거리 (km)</label><input type="number" id="fc-trip" step="0.1"></div>
-        <div class="field"><label>계기판연비 (km/kWh)</label><input type="number" id="fc-dash" step="0.01"></div>
-      </div>
+    <div class="trip-display">
+      <span>📏 구간거리 (자동계산)</span>
+      <span class="v" id="c-trip-display">-</span>
     </div>
 
     <div class="form-row">
-      <div class="field">
-        <label>장소·업체</label>
-        <input type="text" id="c-place" placeholder="예: 환경부 급속">
-      </div>
-      <div class="field">
-        <label>충전 타입</label>
+      <div class="field"><label>충전 시작 SOC (%)</label><input type="number" id="c-soc-start" min="0" max="100"></div>
+      <div class="field"><label>충전 종료 SOC (%)</label><input type="number" id="c-soc-end" min="0" max="100"></div>
+    </div>
+
+    <div class="form-row">
+      <div class="field"><label>충전량 (kWh) *</label><input type="number" id="c-kwh" step="0.01"></div>
+      <div class="field"><label>충전 요금 (원) *</label><input type="number" id="c-cost" step="1"></div>
+    </div>
+
+    <div class="form-row">
+      <div class="field"><label>계기판 연비 (km/kWh)</label><input type="number" id="c-dash" step="0.01"></div>
+      <div class="field"><label>충전 타입</label>
         <select id="c-type">
           <option>급속</option>
           <option>초급속</option>
@@ -449,31 +367,19 @@ input[type="date"] {
         </select>
       </div>
     </div>
+
     <div class="form-row">
-      <div class="field">
-        <label>충전량 (kWh) *</label>
-        <input type="number" id="c-kwh" step="0.01">
-      </div>
-      <div class="field">
-        <label>충전 요금 (원) *</label>
-        <input type="number" id="c-cost" step="1">
-      </div>
+      <div class="field"><label>장소·업체</label><input type="text" id="c-place" placeholder="예: 환경부 급속"></div>
+      <div class="field"><label>메모</label><input type="text" id="c-memo"></div>
     </div>
-    <div class="form-row full">
-      <div class="field">
-        <label>메모</label>
-        <input type="text" id="c-memo">
-      </div>
-    </div>
-    
-    <div class="calc-box" id="calc-preview">
+
+    <div class="calc-box">
       <div class="calc-row"><span>🎯 실연비</span><span class="v" id="pv-real">-</span></div>
       <div class="calc-row"><span>💰 단가</span><span class="v" id="pv-unit">-</span></div>
       <div class="calc-row"><span>📊 계기판 대비 오차</span><span class="v" id="pv-gap">-</span></div>
     </div>
 
-    <button class="btn large" onclick="finishCharge()">💾 최종 저장</button>
-    <button class="btn secondary" onclick="resetFlow()">처음부터 다시</button>
+    <button class="btn large" onclick="addCharge()">💾 충전 기록 저장</button>
   </div>
 </section>
 
@@ -528,6 +434,12 @@ input[type="date"] {
 
 <!-- 통계 -->
 <section class="section" id="stats">
+
+  <div class="card soh-card">
+    <h2>🔋 배터리 건강도 (SOH)</h2>
+    <div id="soh-content"></div>
+  </div>
+
   <div class="card">
     <h2>📅 월별 통계</h2>
     <div style="overflow-x:auto; -webkit-overflow-scrolling:touch;">
@@ -545,6 +457,22 @@ input[type="date"] {
         <tbody></tbody>
       </table>
     </div>
+  </div>
+</section>
+
+<!-- 설정 -->
+<section class="section" id="settings">
+  <div class="card">
+    <h2>🚗 차량 정보</h2>
+    <div class="form-row">
+      <div class="field"><label>배터리 공칭 용량 (kWh)</label><input type="number" id="s-battery" step="0.1"></div>
+      <div class="field"><label>최초 오도미터 기준값 (km)</label><input type="number" id="s-initodo" step="1"></div>
+    </div>
+    <button class="btn" onclick="saveSettings()">저장</button>
+    <p style="font-size:12px;color:#8e8e93;margin-top:12px;line-height:1.6;">
+      · 배터리 용량은 배터리 건강도(SOH) 계산 기준값입니다. 아이오닉9 기본값(110.3kWh)으로 미리 입력되어 있습니다.<br>
+      · 최초 오도미터 기준값은 앱 사용을 시작한 시점의 누적 주행거리입니다. 첫 충전 기록의 구간거리 계산에 사용됩니다.
+    </p>
   </div>
 </section>
 
@@ -589,15 +517,40 @@ input[type="date"] {
 <script>
 let charges = JSON.parse(localStorage.getItem('ioniq9_charges') || '[]');
 let repairs = JSON.parse(localStorage.getItem('ioniq9_repairs') || '[]');
-let pending = JSON.parse(localStorage.getItem('ioniq9_pending') || 'null');
+let settings = JSON.parse(localStorage.getItem('ioniq9_settings') || 'null') || { batteryCapacity: 110.3, initialOdo: null };
 let currentFilter = 'all';
 let editingId = null;
 let editingType = null;
 
-document.getElementById('p-date').valueAsDate = new Date();
+document.getElementById('c-date').valueAsDate = new Date();
 document.getElementById('r-date').valueAsDate = new Date();
 
-// 탭 전환
+// ============== 공통 ==============
+function save() {
+  localStorage.setItem('ioniq9_charges', JSON.stringify(charges));
+  localStorage.setItem('ioniq9_repairs', JSON.stringify(repairs));
+  localStorage.setItem('ioniq9_settings', JSON.stringify(settings));
+}
+
+function fmt(n, d=0) {
+  if (n === null || n === undefined || isNaN(n)) return '-';
+  return Number(n).toLocaleString('ko-KR', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+// 주어진 odo 기준, 그보다 작은 기존 odo(또는 최초기준값) 중 가장 큰 값을 찾아 구간거리 계산
+function computeTrip(odo, excludeId=null) {
+  if (!odo) return null;
+  const candidates = [];
+  charges.forEach(c => {
+    if (c.id === excludeId) return;
+    if (c.odo != null && c.odo < odo) candidates.push(c.odo);
+  });
+  if (settings.initialOdo != null && settings.initialOdo < odo) candidates.push(settings.initialOdo);
+  if (candidates.length === 0) return null;
+  return odo - Math.max(...candidates);
+}
+
+// ============== 탭 전환 ==============
 document.querySelectorAll('header .tab').forEach(t => {
   t.addEventListener('click', () => {
     document.querySelectorAll('header .tab').forEach(x => x.classList.remove('active'));
@@ -607,306 +560,63 @@ document.querySelectorAll('header .tab').forEach(t => {
     if (t.dataset.tab === 'dashboard') renderDashboard();
     if (t.dataset.tab === 'list') renderList();
     if (t.dataset.tab === 'stats') renderStats();
-    if (t.dataset.tab === 'charge') updateChargeFlow();
+    if (t.dataset.tab === 'settings') renderSettingsTab();
+    if (t.dataset.tab === 'charge') { updateChargeVisibility(); updateTripDisplay(); updateCalcPreview(); }
   });
 });
 
-function save() {
-  localStorage.setItem('ioniq9_charges', JSON.stringify(charges));
-  localStorage.setItem('ioniq9_repairs', JSON.stringify(repairs));
-  localStorage.setItem('ioniq9_pending', JSON.stringify(pending));
-}
-
-function fmt(n, d=0) {
-  if (n === null || n === undefined || isNaN(n)) return '-';
-  return Number(n).toLocaleString('ko-KR', {minimumFractionDigits:d, maximumFractionDigits:d});
-}
-
-// ============== OCR 처리 ==============
-async function processImage(event) {
-  const file = event.target.files[0];
-  if (!file) return;
-
-  const preview = document.getElementById('preview');
-  preview.src = URL.createObjectURL(file);
-  preview.classList.remove('hidden');
-
-  const status = document.getElementById('ocr-status');
-  status.className = 'ocr-status loading';
-  status.classList.remove('hidden');
-  status.innerHTML = '🔍 사진 분석 중... (최초 1회는 10~20초 소요)';
-
-  try {
-    const { data: { text } } = await Tesseract.recognize(file, 'eng', {
-      logger: m => {
-        if (m.status === 'recognizing text') {
-          status.innerHTML = `🔍 인식 중... ${Math.round(m.progress*100)}%`;
-        }
-      }
-    });
-    
-    console.log('OCR 원본:', text);
-    const extracted = parseOCR(text);
-    const foundAny = extracted.odo || extracted.trip || extracted.dash;
-    
-    if (foundAny) {
-      status.className = 'ocr-status success';
-      status.innerHTML = `✅ 일부 정보가 인식되었습니다. 아래에서 확인하고, 틀린 값은 직접 수정 후 저장하세요.`;
-    } else {
-      status.className = 'ocr-status error';
-      status.innerHTML = `⚠️ 사진에서 숫자를 인식하지 못했습니다. 아래 항목을 직접 입력해주세요.`;
-    }
-    
-    document.getElementById('ocr-result').classList.remove('hidden');
-    document.getElementById('p-date').valueAsDate = new Date();
-    
-    ['p-odo','p-trip','p-dash'].forEach(id=>{
-      document.getElementById(id).classList.remove('ocr-filled');
-    });
-    
-    if (extracted.odo) {
-      const el = document.getElementById('p-odo');
-      el.value = extracted.odo;
-      el.classList.add('ocr-filled');
-    }
-    if (extracted.trip) {
-      const el = document.getElementById('p-trip');
-      el.value = extracted.trip;
-      el.classList.add('ocr-filled');
-    }
-    if (extracted.dash) {
-      const el = document.getElementById('p-dash');
-      el.value = extracted.dash;
-      el.classList.add('ocr-filled');
-    }
-    
-    URL.revokeObjectURL(preview.src);
-    
-  } catch(err) {
-    status.className = 'ocr-status error';
-    status.innerHTML = '❌ 사진 인식 중 오류가 발생했습니다. 아래 항목을 직접 입력해주세요.<br><span style="font-size:11px;opacity:0.8;">(' + err.message + ')</span>';
-    document.getElementById('ocr-result').classList.remove('hidden');
-    document.getElementById('p-date').valueAsDate = new Date();
+// ============== 충전 입력 ==============
+function updateChargeVisibility() {
+  const banner = document.getElementById('init-odo-banner');
+  const formCard = document.getElementById('charge-form-card');
+  if (settings.initialOdo === null && charges.length === 0) {
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
   }
 }
 
-function parseOCR(text) {
-  const result = {odo:null, trip:null, dash:null};
-  
-  const cleaned = text.replace(/[,，]/g, '').replace(/\s+/g, ' ');
-  const allNumbers = cleaned.match(/\d+\.?\d*/g) || [];
-  
-  console.log('정제:', cleaned);
-  console.log('숫자들:', allNumbers);
-  
-  const odoMatch = cleaned.match(/(\d{4,6})\s*k?m?(?!\/)/gi);
-  if (odoMatch) {
-    const nums = odoMatch.map(m => parseInt(m.match(/\d+/)[0])).filter(n => n >= 100 && n < 999999);
-    if (nums.length) result.odo = Math.max(...nums);
-  }
-  
-  const tripMatches = cleaned.match(/(\d{1,3}\.\d)\s*k?m?(?!\/)/gi) || [];
-  for (const m of tripMatches) {
-    const v = parseFloat(m);
-    if (v >= 1 && v < 1000) {
-      result.trip = v;
-      break;
-    }
-  }
-  
-  const effMatch = cleaned.match(/(\d+\.\d+)\s*k?m?\s*\/?\s*k?w?h?/gi);
-  if (effMatch) {
-    for (const m of effMatch) {
-      const v = parseFloat(m);
-      if (v >= 1 && v <= 15) {
-        result.dash = v;
-        break;
-      }
-    }
-  }
-  
-  if (!result.dash) {
-    const kwhIdx = cleaned.toLowerCase().indexOf('kwh');
-    if (kwhIdx > 0) {
-      const before = cleaned.substring(Math.max(0, kwhIdx-15), kwhIdx);
-      const nums = before.match(/\d+\.\d+/g);
-      if (nums) {
-        for (const n of nums) {
-          const v = parseFloat(n);
-          if (v >= 1 && v <= 15) { result.dash = v; break; }
-        }
-      }
-    }
-  }
-  
-  return result;
-}
-
-function skipToManual() {
-  document.getElementById('ocr-status').classList.add('hidden');
-  document.getElementById('ocr-result').classList.remove('hidden');
-  document.getElementById('p-date').valueAsDate = new Date();
-}
-
-function retakePhoto() {
-  document.getElementById('preview').classList.add('hidden');
-  document.getElementById('ocr-status').classList.add('hidden');
-  document.getElementById('ocr-result').classList.add('hidden');
-  ['p-odo','p-trip','p-dash'].forEach(id=>{
-    const el = document.getElementById(id);
-    el.value = ''; el.classList.remove('ocr-filled');
-  });
-  document.getElementById('ocr-input').value = '';
-  document.getElementById('ocr-input').click();
-}
-
-// ============== 충전 흐름 ==============
-function updateChargeFlow() {
-  const s1 = document.getElementById('charge-step-1');
-  const s2 = document.getElementById('charge-step-2');
-  const s3 = document.getElementById('charge-step-3');
-  const i1 = document.getElementById('step-1');
-  const i2 = document.getElementById('step-2');
-  const i3 = document.getElementById('step-3');
-  
-  s1.classList.add('hidden'); s2.classList.add('hidden'); s3.classList.add('hidden');
-  i1.classList.remove('active','done');
-  i2.classList.remove('active','done');
-  i3.classList.remove('active','done');
-  
-  if (!pending) {
-    s1.classList.remove('hidden');
-    i1.classList.add('active');
-  } else if (pending.stage === 'waiting') {
-    s2.classList.remove('hidden');
-    i1.classList.add('done');
-    i2.classList.add('active');
-    renderPendingInfo();
-  } else if (pending.stage === 'input') {
-    s3.classList.remove('hidden');
-    i1.classList.add('done');
-    i2.classList.add('done');
-    i3.classList.add('active');
-    prefillFinishFields();
-    attachCalcListener();
-  }
-}
-
-function renderPendingInfo() {
-  document.getElementById('pending-info').innerHTML = `
-    📅 ${pending.date}<br>
-    🛣 누적: ${pending.odo!=null ? fmt(pending.odo)+' km' : '<span style="color:#ffe;">미입력</span>'}<br>
-    📏 구간: ${pending.trip ? fmt(pending.trip,1)+' km' : '<span>미입력</span>'}<br>
-    ⚡ 계기판 연비: ${pending.dash ? fmt(pending.dash,2)+' km/kWh' : '<span>미입력</span>'}
-  `;
-}
-
-function startCharging() {
-  const odo = parseFloat(document.getElementById('p-odo').value);
-  if (!odo) { alert('누적 주행거리는 필수입니다.'); return; }
-  
-  let trip = parseFloat(document.getElementById('p-trip').value) || null;
-  if (!trip) {
-    const sorted = [...charges].sort((a,b)=>a.odo-b.odo);
-    const prev = sorted.filter(c => c.odo < odo).pop();
-    if (prev) trip = odo - prev.odo;
-  }
-  
-  pending = {
-    stage: 'waiting',
-    date: document.getElementById('p-date').value,
-    odo: odo,
-    trip: trip,
-    dash: parseFloat(document.getElementById('p-dash').value) || null,
-    startTime: Date.now()
-  };
+function saveInitialOdo() {
+  const v = parseFloat(document.getElementById('init-odo-input').value);
+  if (isNaN(v)) { alert('누적 주행거리를 입력해주세요.'); return; }
+  settings.initialOdo = v;
   save();
-  updateChargeFlow();
-  renderDashboard();
-  alert('충전 대기 상태로 저장되었습니다. 충전 완료 후 다시 열어 완료 버튼을 눌러주세요.');
+  updateChargeVisibility();
+  updateTripDisplay();
+  alert('최초 오도미터 기준값이 저장되었습니다.');
 }
 
-function goToComplete() {
-  pending.stage = 'input';
-  save();
-  updateChargeFlow();
+function skipInitialOdo() {
+  document.getElementById('init-odo-banner').classList.add('hidden');
 }
 
-function cancelPending() {
-  if (confirm('대기 중인 충전을 취소하시겠습니까?')) {
-    pending = null; save();
-    resetInputFields();
-    updateChargeFlow();
-    renderDashboard();
+function updateTripDisplay() {
+  const odo = parseFloat(document.getElementById('c-odo').value);
+  const disp = document.getElementById('c-trip-display');
+  if (!odo) { disp.textContent = '-'; return null; }
+  const trip = computeTrip(odo);
+  if (trip === null) {
+    disp.textContent = settings.initialOdo === null
+      ? '설정 탭에서 최초 오도미터 기준값을 입력해주세요'
+      : '-';
+  } else if (trip < 0) {
+    disp.textContent = '⚠️ 이전 기록보다 작은 값입니다';
+  } else {
+    disp.textContent = fmt(trip,1) + ' km';
   }
-}
-
-function resetInputFields() {
-  ['p-odo','p-trip','p-dash','c-place','c-kwh','c-cost','c-memo','fc-odo','fc-trip','fc-dash'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) { el.value = ''; el.classList.remove('ocr-filled'); }
-  });
-  document.getElementById('ocr-result').classList.add('hidden');
-  document.getElementById('ocr-status').classList.add('hidden');
-  document.getElementById('preview').classList.add('hidden');
-  document.getElementById('ocr-input').value = '';
-}
-
-function resetFlow() {
-  if (confirm('처음부터 다시 시작하시겠습니까? (대기 정보도 삭제됩니다)')) {
-    pending = null; save();
-    resetInputFields();
-    updateChargeFlow();
-  }
-}
-
-// ---- 대기 중(Step2) 정보 수정 ----
-function openPendingEdit() {
-  if (!pending) return;
-  editingType = 'pending';
-  editingId = null;
-  document.getElementById('edit-modal-title').textContent = '📷 측정 정보 수정';
-  document.getElementById('edit-modal-body').innerHTML = `
-    <p style="font-size:12px;color:#8e8e93;margin-top:0;">사진 인식이 틀렸거나 비어있을 때 직접 바로잡으세요.</p>
-    <div class="form-row">
-      <div class="field"><label>날짜</label><input type="date" id="em-date" value="${pending.date||''}"></div>
-      <div class="field"><label>누적 주행(km)</label><input type="number" id="em-odo" value="${pending.odo ?? ''}"></div>
-    </div>
-    <div class="form-row">
-      <div class="field"><label>구간거리(km)</label><input type="number" step="0.1" id="em-trip" value="${pending.trip ?? ''}"></div>
-      <div class="field"><label>계기판연비(km/kWh)</label><input type="number" step="0.01" id="em-dash" value="${pending.dash ?? ''}"></div>
-    </div>
-  `;
-  document.getElementById('edit-modal').classList.remove('hidden');
-}
-
-// ---- Step3: 측정 정보 필드 채우기 ----
-function prefillFinishFields() {
-  document.getElementById('fc-date').value = pending.date || '';
-  document.getElementById('fc-odo').value = pending.odo ?? '';
-  document.getElementById('fc-trip').value = pending.trip ?? '';
-  document.getElementById('fc-dash').value = pending.dash ?? '';
-}
-
-function attachCalcListener() {
-  const ids = ['c-kwh','c-cost','fc-trip','fc-dash'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    el.oninput = updateCalcPreview;
-  });
-  updateCalcPreview();
+  return trip;
 }
 
 function updateCalcPreview() {
+  const trip = updateTripDisplay();
   const kwh = parseFloat(document.getElementById('c-kwh').value);
   const cost = parseFloat(document.getElementById('c-cost').value);
-  const trip = parseFloat(document.getElementById('fc-trip').value) || null;
-  const dash = parseFloat(document.getElementById('fc-dash').value) || null;
-  
-  const real = (trip && kwh) ? trip/kwh : null;
+  const dash = parseFloat(document.getElementById('c-dash').value) || null;
+
+  const real = (trip && trip > 0 && kwh) ? trip/kwh : null;
   const unit = (cost && kwh) ? cost/kwh : null;
   const gap = (real && dash) ? ((real-dash)/dash*100) : null;
-  
+
   document.getElementById('pv-real').textContent = real ? fmt(real,2)+' km/kWh' : '-';
   document.getElementById('pv-unit').textContent = unit ? fmt(unit,1)+' 원/kWh' : '-';
   const gapEl = document.getElementById('pv-gap');
@@ -918,27 +628,38 @@ function updateCalcPreview() {
   }
 }
 
-function finishCharge() {
+['c-odo','c-kwh','c-cost','c-dash'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateCalcPreview);
+});
+
+function addCharge() {
+  const odo = parseFloat(document.getElementById('c-odo').value);
   const kwh = parseFloat(document.getElementById('c-kwh').value);
   const cost = parseFloat(document.getElementById('c-cost').value);
-  if (!kwh || !cost) { alert('충전량과 요금은 필수입니다.'); return; }
-  
-  const date = document.getElementById('fc-date').value || pending.date;
-  const odo = parseFloat(document.getElementById('fc-odo').value) || pending.odo;
-  const trip = parseFloat(document.getElementById('fc-trip').value) || null;
-  const dash = parseFloat(document.getElementById('fc-dash').value) || null;
-  
-  const real = trip && kwh ? trip/kwh : null;
+  if (!odo) { alert('누적 주행거리는 필수입니다.'); return; }
+  if (!kwh || !cost) { alert('충전량과 충전 요금은 필수입니다.'); return; }
+
+  const trip = computeTrip(odo);
+  const socStart = document.getElementById('c-soc-start').value !== ''
+    ? parseFloat(document.getElementById('c-soc-start').value) : null;
+  const socEnd = document.getElementById('c-soc-end').value !== ''
+    ? parseFloat(document.getElementById('c-soc-end').value) : null;
+  const dash = parseFloat(document.getElementById('c-dash').value) || null;
+
+  const real = (trip && trip > 0) ? trip/kwh : null;
+  const unit = cost/kwh;
   const gap = (real && dash) ? ((real-dash)/dash*100) : null;
-  
+
   charges.push({
     id: Date.now(),
-    date: date,
+    date: document.getElementById('c-date').value,
     odo: odo,
     trip: trip,
+    socStart: socStart,
+    socEnd: socEnd,
     kwh: kwh,
     cost: cost,
-    unit: cost/kwh,
+    unit: unit,
     real: real,
     dash: dash,
     gap: gap,
@@ -946,11 +667,14 @@ function finishCharge() {
     type: document.getElementById('c-type').value,
     memo: document.getElementById('c-memo').value
   });
-  
-  pending = null;
+
   save();
-  resetInputFields();
-  updateChargeFlow();
+  ['c-odo','c-soc-start','c-soc-end','c-kwh','c-cost','c-dash','c-place','c-memo'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('c-date').valueAsDate = new Date();
+  updateChargeVisibility();
+  updateCalcPreview();
   renderDashboard();
   alert('✅ 충전 기록이 저장되었습니다!');
 }
@@ -978,7 +702,7 @@ function addRepair() {
 function delCharge(id) { if(confirm('삭제?')) { charges = charges.filter(c=>c.id!==id); save(); renderList(); renderDashboard(); } }
 function delRepair(id) { if(confirm('삭제?')) { repairs = repairs.filter(c=>c.id!==id); save(); renderList(); renderDashboard(); } }
 
-// ============== 기록 수정 (저장된 레코드) ==============
+// ============== 기록 수정 ==============
 function editCharge(id) {
   const c = charges.find(x => x.id === id);
   if (!c) return;
@@ -991,11 +715,15 @@ function editCharge(id) {
       <div class="field"><label>누적 주행(km)</label><input type="number" id="em-odo" value="${c.odo ?? ''}"></div>
     </div>
     <div class="form-row">
-      <div class="field"><label>구간거리(km)</label><input type="number" step="0.1" id="em-trip" value="${c.trip ?? ''}"></div>
-      <div class="field"><label>계기판연비(km/kWh)</label><input type="number" step="0.01" id="em-dash" value="${c.dash ?? ''}"></div>
+      <div class="field"><label>시작 SOC(%)</label><input type="number" id="em-soc-start" value="${c.socStart ?? ''}"></div>
+      <div class="field"><label>종료 SOC(%)</label><input type="number" id="em-soc-end" value="${c.socEnd ?? ''}"></div>
     </div>
     <div class="form-row">
-      <div class="field"><label>장소</label><input type="text" id="em-place" value="${c.place ?? ''}"></div>
+      <div class="field"><label>충전량(kWh)</label><input type="number" step="0.01" id="em-kwh" value="${c.kwh ?? ''}"></div>
+      <div class="field"><label>충전요금(원)</label><input type="number" id="em-cost" value="${c.cost ?? ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>계기판연비(km/kWh)</label><input type="number" step="0.01" id="em-dash" value="${c.dash ?? ''}"></div>
       <div class="field"><label>충전 타입</label>
         <select id="em-type">
           <option ${c.type==='급속'?'selected':''}>급속</option>
@@ -1005,10 +733,7 @@ function editCharge(id) {
       </div>
     </div>
     <div class="form-row">
-      <div class="field"><label>충전량(kWh)</label><input type="number" step="0.01" id="em-kwh" value="${c.kwh ?? ''}"></div>
-      <div class="field"><label>충전요금(원)</label><input type="number" id="em-cost" value="${c.cost ?? ''}"></div>
-    </div>
-    <div class="form-row full">
+      <div class="field"><label>장소</label><input type="text" id="em-place" value="${c.place ?? ''}"></div>
       <div class="field"><label>메모</label><input type="text" id="em-memo" value="${c.memo ?? ''}"></div>
     </div>
   `;
@@ -1060,15 +785,18 @@ function saveEdit() {
     if (!c) return;
     c.date = document.getElementById('em-date').value;
     c.odo = parseFloat(document.getElementById('em-odo').value) || c.odo;
-    c.trip = parseFloat(document.getElementById('em-trip').value) || null;
-    c.dash = parseFloat(document.getElementById('em-dash').value) || null;
-    c.place = document.getElementById('em-place').value;
-    c.type = document.getElementById('em-type').value;
+    c.socStart = document.getElementById('em-soc-start').value !== '' ? parseFloat(document.getElementById('em-soc-start').value) : null;
+    c.socEnd = document.getElementById('em-soc-end').value !== '' ? parseFloat(document.getElementById('em-soc-end').value) : null;
     c.kwh = parseFloat(document.getElementById('em-kwh').value) || c.kwh;
     c.cost = parseFloat(document.getElementById('em-cost').value) || c.cost;
+    c.dash = parseFloat(document.getElementById('em-dash').value) || null;
+    c.type = document.getElementById('em-type').value;
+    c.place = document.getElementById('em-place').value;
     c.memo = document.getElementById('em-memo').value;
+
+    c.trip = computeTrip(c.odo, c.id);
     c.unit = c.kwh ? c.cost / c.kwh : null;
-    c.real = (c.trip && c.kwh) ? c.trip / c.kwh : null;
+    c.real = (c.trip && c.trip > 0 && c.kwh) ? c.trip / c.kwh : null;
     c.gap = (c.real && c.dash) ? ((c.real - c.dash)/c.dash*100) : null;
   } else if (editingType === 'repair') {
     const r = repairs.find(x => x.id === editingId);
@@ -1081,48 +809,24 @@ function saveEdit() {
     r.cost = parseFloat(document.getElementById('em-cost').value) || 0;
     r.next = document.getElementById('em-next').value;
     r.memo = document.getElementById('em-memo').value;
-  } else if (editingType === 'pending') {
-    pending.date = document.getElementById('em-date').value;
-    pending.odo = parseFloat(document.getElementById('em-odo').value) || pending.odo;
-    pending.trip = parseFloat(document.getElementById('em-trip').value) || null;
-    pending.dash = parseFloat(document.getElementById('em-dash').value) || null;
   }
   save();
   closeEditModal();
   renderDashboard();
   renderList();
   renderStats();
-  if (pending) updateChargeFlow();
 }
 
 // ============== 대시보드 ==============
 function renderDashboard() {
-  const pc = document.getElementById('pending-container');
-  if (pending && pending.stage === 'waiting') {
-    pc.innerHTML = `
-      <div class="pending-banner">
-        <h3>⏳ 충전 대기 중입니다</h3>
-        <div class="info">
-          📅 ${pending.date} · 🛣 ${pending.odo!=null?fmt(pending.odo)+'km':'-'} · 📏 ${pending.trip?fmt(pending.trip,1)+'km':'-'} · ⚡ ${pending.dash?fmt(pending.dash,2):'-'}
-        </div>
-        <div class="actions">
-          <button class="complete-btn" onclick="jumpToCharge()">✅ 완료 입력</button>
-          <button class="edit-btn-p" onclick="jumpToPendingEdit()">✏️ 정보 수정</button>
-          <button class="cancel-btn" onclick="cancelPending()">취소</button>
-        </div>
-      </div>`;
-  } else {
-    pc.innerHTML = '';
-  }
-  
-  const totalKm = charges.reduce((s,c)=>s+(c.trip||0),0);
+  const totalKm = charges.reduce((s,c)=>s+(c.trip && c.trip>0 ? c.trip : 0),0);
   const totalKwh = charges.reduce((s,c)=>s+c.kwh,0);
   const totalCost = charges.reduce((s,c)=>s+c.cost,0);
   const avgReal = totalKwh ? totalKm/totalKwh : 0;
   const dashVals = charges.filter(c=>c.dash).map(c=>c.dash);
   const avgDash = dashVals.length ? dashVals.reduce((a,b)=>a+b,0)/dashVals.length : 0;
   const gap = avgDash ? ((avgReal-avgDash)/avgDash*100) : null;
-  
+
   document.getElementById('d-real').textContent = fmt(avgReal,2);
   document.getElementById('d-dash').textContent = avgDash ? fmt(avgDash,2)+' km/kWh' : '-';
   document.getElementById('d-gap').textContent = gap===null ? '-' : (gap>0?'+':'') + fmt(gap,1) + '%';
@@ -1130,33 +834,17 @@ function renderDashboard() {
   document.getElementById('d-kwh').innerHTML = fmt(totalKwh,2) + ' <span style="font-size:12px;font-weight:400;">kWh</span>';
   document.getElementById('d-cost').innerHTML = fmt(totalCost) + ' <span style="font-size:12px;font-weight:400;">원</span>';
   document.getElementById('d-unit').innerHTML = (totalKwh?fmt(totalCost/totalKwh,1):'-') + ' <span style="font-size:12px;font-weight:400;">원/kWh</span>';
-  
+
   const rc = [...charges].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   document.getElementById('recent-charge').innerHTML = rc.length ? rc.map(renderCharge).join('') : '<div class="empty">기록 없음</div>';
   const rr = [...repairs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
   document.getElementById('recent-repair').innerHTML = rr.length ? rr.map(renderRepair).join('') : '<div class="empty">기록 없음</div>';
 }
 
-function jumpToCharge() {
-  document.querySelectorAll('header .tab').forEach(x => x.classList.remove('active'));
-  document.querySelector('header .tab[data-tab="charge"]').classList.add('active');
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('charge').classList.add('active');
-  goToComplete();
-}
-
-function jumpToPendingEdit() {
-  document.querySelectorAll('header .tab').forEach(x => x.classList.remove('active'));
-  document.querySelector('header .tab[data-tab="charge"]').classList.add('active');
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-  document.getElementById('charge').classList.add('active');
-  updateChargeFlow();
-  openPendingEdit();
-}
-
 function renderCharge(c) {
-  const gapCls = c.gap===null ? '' : (c.gap>=0 ? 'gap-pos' : 'gap-neg');
-  const gapTxt = c.gap===null ? '' : `<span class="${gapCls}">오차 ${c.gap>0?'+':''}${fmt(c.gap,1)}%</span>`;
+  const gapCls = c.gap===null || c.gap===undefined ? '' : (c.gap>=0 ? 'gap-pos' : 'gap-neg');
+  const gapTxt = (c.gap===null || c.gap===undefined) ? '' : `<span class="${gapCls}">오차 ${c.gap>0?'+':''}${fmt(c.gap,1)}%</span>`;
+  const socTxt = (c.socStart!=null && c.socEnd!=null) ? `<span>🔋${c.socStart}%→${c.socEnd}%</span>` : '';
   return `<div class="record">
     <div class="record-head">
       <span class="record-date">${c.date} · ${c.place||'-'}</span>
@@ -1166,7 +854,8 @@ function renderCharge(c) {
     <div class="record-sub">
       <span>⚡${fmt(c.kwh,2)}kWh</span>
       <span>💰${fmt(c.cost)}원 (${fmt(c.unit,1)}원/kWh)</span>
-      <span>🛣${fmt(c.trip,1)}km</span>
+      <span>🛣${c.trip!=null?fmt(c.trip,1)+'km':'-'}</span>
+      ${socTxt}
       ${gapTxt}
     </div>
     ${c.memo?`<div class="record-sub" style="margin-top:4px;">📝 ${c.memo}</div>`:''}
@@ -1219,12 +908,45 @@ function renderList() {
   document.getElementById('list-container').innerHTML = html || '<div class="empty">기록이 없습니다</div>';
 }
 
+// ============== 배터리 건강도(SOH) ==============
+function renderSOH() {
+  const content = document.getElementById('soh-content');
+  const valid = charges.filter(c => c.socStart != null && c.socEnd != null && c.socEnd >= 95 && c.socEnd > c.socStart);
+  const sorted = [...valid].sort((a,b) => b.id - a.id); // 최신순
+  const recent = sorted.slice(0, 5);
+
+  if (recent.length < 5) {
+    content.innerHTML = `
+      <div class="soh-sub">
+        데이터 부족 (완충 기록 ${recent.length}/5)<br>
+        충전 종료 SOC가 95% 이상인 기록이 5건 모이면 배터리 건강도가 표시됩니다.<br>
+        공칭 용량: ${fmt(settings.batteryCapacity,1)} kWh
+      </div>`;
+    return;
+  }
+
+  const estCaps = recent.map(c => c.kwh / ((c.socEnd - c.socStart)/100));
+  const avgEst = estCaps.reduce((a,b)=>a+b,0) / estCaps.length;
+  const soh = (avgEst / settings.batteryCapacity) * 100;
+
+  content.innerHTML = `
+    <div class="soh-main">${fmt(soh,1)}%</div>
+    <div class="soh-sub">
+      (최근 5회 완충 기록 평균 기준)<br>
+      공칭 용량: ${fmt(settings.batteryCapacity,1)}kWh<br>
+      추정 용량: ${fmt(avgEst,1)}kWh
+    </div>
+  `;
+}
+
 function renderStats() {
+  renderSOH();
+
   const monthly = {};
   charges.forEach(c => {
     const m = c.date.substring(0,7);
     if (!monthly[m]) monthly[m] = {km:0, kwh:0, cost:0, dashSum:0, dashCnt:0};
-    monthly[m].km += c.trip || 0;
+    monthly[m].km += (c.trip && c.trip>0) ? c.trip : 0;
     monthly[m].kwh += c.kwh;
     monthly[m].cost += c.cost;
     if (c.dash) { monthly[m].dashSum += c.dash; monthly[m].dashCnt++; }
@@ -1238,12 +960,12 @@ function renderStats() {
     const gap = avgDash ? ((real-avgDash)/avgDash*100) : null;
     return `<tr><td>${k}</td><td>${fmt(m.km,1)}</td><td>${fmt(m.kwh,2)}</td><td>${fmt(m.cost)}</td><td>${fmt(real,2)}</td><td>${gap===null?'-':fmt(gap,1)}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#8e8e93;">데이터 없음</td></tr>';
-  
+
   const yearly = {};
   charges.forEach(c => {
     const y = c.date.substring(0,4);
     if (!yearly[y]) yearly[y] = {km:0, kwh:0, cost:0, repair:0};
-    yearly[y].km += c.trip || 0;
+    yearly[y].km += (c.trip && c.trip>0) ? c.trip : 0;
     yearly[y].kwh += c.kwh;
     yearly[y].cost += c.cost;
   });
@@ -1261,6 +983,23 @@ function renderStats() {
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#8e8e93;">데이터 없음</td></tr>';
 }
 
+// ============== 설정 ==============
+function renderSettingsTab() {
+  document.getElementById('s-battery').value = settings.batteryCapacity ?? 110.3;
+  document.getElementById('s-initodo').value = settings.initialOdo ?? '';
+}
+
+function saveSettings() {
+  const battery = parseFloat(document.getElementById('s-battery').value);
+  const initOdo = document.getElementById('s-initodo').value;
+  settings.batteryCapacity = battery || 110.3;
+  settings.initialOdo = initOdo !== '' ? parseFloat(initOdo) : null;
+  save();
+  updateChargeVisibility();
+  alert('설정이 저장되었습니다.');
+}
+
+// ============== CSV / 백업 ==============
 function exportCSV(kind) {
   const s = document.getElementById('e-start').value;
   const e = document.getElementById('e-end').value;
@@ -1268,9 +1007,9 @@ function exportCSV(kind) {
   let csv = '\uFEFF';
   if (kind==='charge' || kind==='all') {
     csv += '[충전 기록]\n';
-    csv += '날짜,구분,장소,누적주행(km),구간거리(km),충전량(kWh),충전요금(원),단가(원/kWh),실연비(km/kWh),계기판연비(km/kWh),오차(%),메모\n';
+    csv += '날짜,구분,장소,누적주행(km),구간거리(km),시작SOC(%),종료SOC(%),충전량(kWh),충전요금(원),단가(원/kWh),실연비(km/kWh),계기판연비(km/kWh),오차(%),메모\n';
     charges.filter(c=>inRange(c.date)).sort((a,b)=>a.date.localeCompare(b.date)).forEach(c => {
-      csv += `${c.date},${c.type||''},${c.place||''},${c.odo||''},${c.trip||''},${c.kwh},${c.cost},${(c.unit||0).toFixed(1)},${(c.real||0).toFixed(2)},${c.dash||''},${c.gap!==null&&c.gap!==undefined?c.gap.toFixed(1):''},"${(c.memo||'').replace(/"/g,'""')}"\n`;
+      csv += `${c.date},${c.type||''},${c.place||''},${c.odo||''},${c.trip||''},${c.socStart??''},${c.socEnd??''},${c.kwh},${c.cost},${(c.unit||0).toFixed(1)},${(c.real||0).toFixed(2)},${c.dash||''},${c.gap!==null&&c.gap!==undefined?c.gap.toFixed(1):''},"${(c.memo||'').replace(/"/g,'""')}"\n`;
     });
     csv += '\n';
   }
@@ -1291,7 +1030,7 @@ function exportCSV(kind) {
 }
 
 function backupJSON() {
-  const data = {charges, repairs, pending, car:'IONIQ9 2WD 19 Prestige White', backupDate:new Date().toISOString()};
+  const data = {charges, repairs, settings, car:'IONIQ9 2WD 19 Prestige White', backupDate:new Date().toISOString()};
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1306,9 +1045,12 @@ function restoreJSON(e) {
     try {
       const data = JSON.parse(ev.target.result);
       if (confirm('기존 데이터를 덮어씁니다. 진행?')) {
-        charges = data.charges || []; repairs = data.repairs || [];
-        pending = data.pending || null;
-        save(); renderDashboard();
+        charges = data.charges || [];
+        repairs = data.repairs || [];
+        settings = data.settings || { batteryCapacity: 110.3, initialOdo: null };
+        save();
+        renderDashboard();
+        updateChargeVisibility();
         alert('복원 완료');
       }
     } catch(err) { alert('파일 오류: '+err.message); }
@@ -1319,14 +1061,21 @@ function restoreJSON(e) {
 function clearAll() {
   if (confirm('모든 데이터를 삭제합니다. 계속?')) {
     if (confirm('정말로 삭제?')) {
-      charges = []; repairs = []; pending = null; save(); renderDashboard();
+      charges = []; repairs = [];
+      settings = { batteryCapacity: 110.3, initialOdo: null };
+      save();
+      renderDashboard();
+      updateChargeVisibility();
       alert('삭제 완료');
     }
   }
 }
 
+// ============== 초기 실행 ==============
 renderDashboard();
-updateChargeFlow();
+updateChargeVisibility();
+updateTripDisplay();
+updateCalcPreview();
 </script>
 </body>
 </html>
